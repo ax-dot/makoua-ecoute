@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a7a4a">
+<title>Makoua Écoute</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+  body { font-family: Arial, sans-serif; background: #f4f7fb; color: #1a1a2e; min-height: 100vh; padding-bottom: 40px; }
+
+  header { background: #1a7a4a; color: #fff; text-align: center; padding: 24px 16px 20px; }
+  header h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: 0.5px; }
+  header p  { font-size: 0.9rem; margin-top: 6px; opacity: 0.9; line-height: 1.4; }
+
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); margin: 16px 12px; padding: 20px 16px; }
+  .card-title { font-size: 0.95rem; font-weight: 700; color: #1a7a4a; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid #e0f2ea; text-transform: uppercase; letter-spacing: 0.4px; }
+
+  label { display: block; font-size: 0.88rem; font-weight: 600; color: #444; margin-bottom: 5px; margin-top: 14px; }
+  label:first-of-type { margin-top: 0; }
+  label .req { color: #c0392b; margin-left: 2px; }
+
+  input[type="text"], input[type="tel"], input[type="date"], select, textarea {
+    width: 100%; padding: 13px 12px; border: 1.5px solid #cdd5e0; border-radius: 8px;
+    font-size: 1rem; background: #f9fbff; color: #1a1a2e;
+    -webkit-appearance: none; appearance: none; transition: border-color .2s;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #1a7a4a; background: #fff; }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .type-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 8px; border: 2px solid #cdd5e0; border-radius: 10px;
+    background: #f9fbff; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+    color: #555; text-align: center; gap: 6px; transition: all .2s;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .type-btn .icon { font-size: 1.6rem; }
+  .type-btn.selected { border-color: #1a7a4a; background: #e0f2ea; color: #1a7a4a; }
+  .type-btn.urgence.selected { border-color: #c0392b; background: #fdecea; color: #c0392b; }
+
+  .dynamic-section { display: none; }
+  .dynamic-section.visible { display: block; }
+
+  .btn-submit {
+    display: block; width: calc(100% - 24px); margin: 8px 12px 0;
+    padding: 17px; background: #1a7a4a; color: #fff; border: none;
+    border-radius: 12px; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; transition: background .2s;
+  }
+  .btn-submit:active { background: #145c38; }
+
+  #confirmation {
+    display: none; background: #eafaf1; border: 2px solid #27ae60;
+    border-radius: 12px; margin: 16px 12px; padding: 24px 16px; text-align: center;
+  }
+  #confirmation .check { font-size: 2.4rem; }
+  #confirmation p { margin-top: 10px; font-size: 1rem; font-weight: 600; color: #1e8449; line-height: 1.5; }
+  #confirmation small { display: block; margin-top: 8px; color: #555; font-size: 0.82rem; }
+  .btn-new { display: inline-block; margin-top: 16px; padding: 12px 28px; background: #1a7a4a; color: #fff; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+
+  .err { color: #c0392b; font-size: 0.82rem; margin-top: 4px; display: none; }
+  .field-error { border-color: #c0392b !important; }
+
+  footer { text-align: center; font-size: 0.75rem; color: #aaa; margin-top: 28px; padding: 0 16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌿 Makoua Écoute</h1>
+  <p>Un outil simple pour faire remonter les besoins<br>et informations des villages de Makoua.</p>
+</header>
+
+<div id="confirmation">
+  <div class="check">✅</div>
+  <p>Merci. Votre information a bien été enregistrée.</p>
+  <small id="conf-id"></small>
+  <br>
+  <button class="btn-new" onclick="resetForm()">Nouvelle remontée</button>
+</div>
+
+<form id="main-form" novalidate>
+
+  <div class="card">
+    <div class="card-title">👤 Relais</div>
+    <label for="nom_relais">Nom du relais <span class="req">*</span></label>
+    <input type="text" id="nom_relais" placeholder="Prénom et nom" autocomplete="name">
+    <div class="err" id="err_nom_relais">Champ obligatoire</div>
+
+    <label for="tel_relais">Téléphone <span class="req">*</span></label>
+    <input type="tel" id="tel_relais" placeholder="06 XX XX XX XX" autocomplete="tel">
+    <div class="err" id="err_tel_relais">Champ obligatoire</div>
+
+    <label for="village">Village <span class="req">*</span></label>
+    <input type="text" id="village" placeholder="Nom du village">
+    <div class="err" id="err_village">Champ obligatoire</div>
+
+    <label for="quartier">Quartier / Repère</label>
+    <input type="text" id="quartier" placeholder="Ex : près de l'église…">
+  </div>
+
+  <div class="card">
+    <div class="card-title">📌 Type de remontée <span class="req">*</span></div>
+    <div class="type-grid">
+      <div class="type-btn" onclick="selectType('besoin', this)"><span class="icon">🏗️</span>Besoin du village</div>
+      <div class="type-btn" onclick="selectType('evenement', this)"><span class="icon">📅</span>Événement local</div>
+      <div class="type-btn" onclick="selectType('personne', this)"><span class="icon">🤝</span>Personne ressource</div>
+      <div class="type-btn urgence" onclick="selectType('urgence', this)"><span class="icon">🚨</span>Urgence</div>
+    </div>
+    <div class="err" id="err_type" style="margin-top:8px">Veuillez choisir un type</div>
+  </div>
+
+  <div class="card dynamic-section" id="sec_besoin">
+    <div class="card-title">🏗️ Besoin du village</div>
+    <label for="besoin_cat">Catégorie <span class="req">*</span></label>
+    <select id="besoin_cat"><option value="">— Choisir —</option><option>Eau</option><option>Santé</option><option>École</option><option>Route</option><option>Agriculture</option><option>Électricité</option><option>Sécurité</option><option>Autre</option></select>
+    <div class="err" id="err_besoin_cat">Champ obligatoire</div>
+    <label for="besoin_desc">Description courte <span class="req">*</span></label>
+    <textarea id="besoin_desc" placeholder="Décrivez le besoin…"></textarea>
+    <div class="err" id="err_besoin_desc">Champ obligatoire</div>
+    <label for="besoin_urgence">Niveau d'urgence <span class="req">*</span></label>
+    <select id="besoin_urgence"><option value="">— Choisir —</option><option>Faible</option><option>Moyen</option><option>Élevé</option></select>
+    <div class="err" id="err_besoin_urgence">Champ obligatoire</div>
+  </div>
+
+  <div class="card dynamic-section" id="sec_evenement">
+    <div class="card-title">📅 Événement local</div>
+    <label for="evt_type">Type d'événement <span class="req">*</span></label>
+    <select id="evt_type"><option value="">— Choisir —</option><option>Réunion</option><option>Décès</option><option>Fête locale</option><option>Match</option><option>Marché</option><option>Visite</option><option>Autre</option></select>
+    <div class="err" id="err_evt_type">Champ obligatoire</div>
+    <label for="evt_date">Date de l'événement <span class="req">*</span></label>
+    <input type="date" id="evt_date">
+    <div class="err" id="err_evt_date">Champ obligatoire</div>
+    <label for="evt_lieu">Lieu</label>
+    <input type="text" id="evt_lieu" placeholder="Ex : place du marché…">
+    <label for="evt_desc">Description courte <span class="req">*</span></label>
+    <textarea id="evt_desc" placeholder="Quelques mots…"></textarea>
+    <div class="err" id="err_evt_desc">Champ obligatoire</div>
+  </div>
+
+  <div class="card dynamic-section" id="sec_personne">
+    <div class="card-title">🤝 Personne ressource</div>
+    <label for="pers_nom">Nom <span class="req">*</span></label>
+    <input type="text" id="pers_nom" placeholder="Prénom et nom">
+    <div class="err" id="err_pers_nom">Champ obligatoire</div>
+    <label for="pers_tel">Téléphone</label>
+    <input type="tel" id="pers_tel" placeholder="06 XX XX XX XX">
+    <label for="pers_role">Rôle <span class="req">*</span></label>
+    <select id="pers_role"><option value="">— Choisir —</option><option>Chef de village</option><option>Chef de quartier</option><option>Enseignant</option><option>Responsable religieux</option><option>Commerçant</option><option>Responsable jeunesse</option><option>Responsable associatif</option><option>Autre</option></select>
+    <div class="err" id="err_pers_role">Champ obligatoire</div>
+    <label for="pers_influence">Niveau d'influence <span class="req">*</span></label>
+    <select id="pers_influence"><option value="">— Choisir —</option><option>Faible</option><option>Moyen</option><option>Fort</option></select>
+    <div class="err" id="err_pers_influence">Champ obligatoire</div>
+    <label for="pers_comment">Commentaire (facultatif)</label>
+    <textarea id="pers_comment" placeholder="Informations complémentaires…"></textarea>
+  </div>
+
+  <div class="card dynamic-section" id="sec_urgence">
+    <div class="card-title" style="color:#c0392b">🚨 Urgence</div>
+    <label for="urg_type">Type d'urgence <span class="req">*</span></label>
+    <select id="urg_type"><option value="">— Choisir —</option><option>Santé</option><option>Sécurité</option><option>Conflit</option><option>Décès</option><option>Catastrophe</option><option>Autre</option></select>
+    <div class="err" id="err_urg_type">Champ obligatoire</div>
+    <label for="urg_desc">Description <span class="req">*</span></label>
+    <textarea id="urg_desc" placeholder="Décrivez la situation…"></textarea>
+    <div class="err" id="err_urg_desc">Champ obligatoire</div>
+    <label for="urg_contact">Personne à contacter <span class="req">*</span></label>
+    <input type="text" id="urg_contact" placeholder="Nom">
+    <div class="err" id="err_urg_contact">Champ obligatoire</div>
+    <label for="urg_tel">Téléphone du contact <span class="req">*</span></label>
+    <input type="tel" id="urg_tel" placeholder="06 XX XX XX XX">
+    <div class="err" id="err_urg_tel">Champ obligatoire</div>
+    <label for="urg_niveau">Niveau d'urgence <span class="req">*</span></label>
+    <select id="urg_niveau"><option value="">— Choisir —</option><option>Moyen</option><option>Élevé</option><option>Très élevé</option></select>
+    <div class="err" id="err_urg_niveau">Champ obligatoire</div>
+  </div>
+
+  <button type="button" class="btn-submit" onclick="submitForm()">✉️ Envoyer la remontée</button>
+</form>
+
+<footer><p>Makoua Écoute — Outil d'écoute locale &amp; suivi des besoins des villages</p></footer>
+
+<script>
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyPCskKRGaaYO829cxzRRsd6IPUDpvOwouQmCT5nQe51Qf7BZidXYb6yRtbS0x3fWw9/exec";
+
+let selectedType = null;
+
+function selectType(type, el) {
+  document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedType = type;
+  hide('err_type');
+  ['besoin','evenement','personne','urgence'].forEach(t =>
+    document.getElementById('sec_'+t).classList.remove('visible'));
+  const map = {besoin:'sec_besoin',evenement:'sec_evenement',personne:'sec_personne',urgence:'sec_urgence'};
+  document.getElementById(map[type]).classList.add('visible');
+}
+
+function val(id)       { return (document.getElementById(id).value||'').trim(); }
+function show(id)      { document.getElementById(id).style.display='block'; }
+function hide(id)      { document.getElementById(id).style.display='none'; }
+function markErr(f,e)  { document.getElementById(f).classList.add('field-error'); show(e); }
+function clearErr(f,e) { document.getElementById(f).classList.remove('field-error'); hide(e); }
+function required(f,e) { if(!val(f)){markErr(f,e);return false;} clearErr(f,e);return true; }
+
+function genID() {
+  const n=new Date(), p=x=>String(x).padStart(2,'0');
+  return `EM-${n.getFullYear()}${p(n.getMonth()+1)}${p(n.getDate())}-${Math.random().toString(36).substring(2,7).toUpperCase()}`;
+}
+
+function collectData() {
+  const base = {
+    id: genID(), date_envoi: new Date().toISOString(), type: selectedType,
+    nom_relais: val('nom_relais'), tel_relais: val('tel_relais'),
+    village: val('village'), quartier: val('quartier'),
+    statut: 'Nouveau', note_interne: ''
+  };
+  let d = {};
+  if (selectedType==='besoin')    d={categorie:val('besoin_cat'),description:val('besoin_desc'),niveau_urgence:val('besoin_urgence')};
+  if (selectedType==='evenement') d={type_evt:val('evt_type'),date_evt:val('evt_date'),lieu:val('evt_lieu'),description:val('evt_desc')};
+  if (selectedType==='personne')  d={nom:val('pers_nom'),telephone:val('pers_tel'),role:val('pers_role'),influence:val('pers_influence'),commentaire:val('pers_comment')};
+  if (selectedType==='urgence')   d={type_urgence:val('urg_type'),description:val('urg_desc'),contact:val('urg_contact'),tel_contact:val('urg_tel'),niveau_urgence:val('urg_niveau')};
+  return {...base,...d};
+}
+
+function validate() {
+  let ok = true;
+  if(!required('nom_relais','err_nom_relais')) ok=false;
+  if(!required('tel_relais','err_tel_relais')) ok=false;
+  if(!required('village','err_village'))       ok=false;
+  if(!selectedType){ show('err_type'); ok=false; }
+  if(selectedType==='besoin'){
+    if(!required('besoin_cat','err_besoin_cat'))        ok=false;
+    if(!required('besoin_desc','err_besoin_desc'))      ok=false;
+    if(!required('besoin_urgence','err_besoin_urgence'))ok=false;
+  }
+  if(selectedType==='evenement'){
+    if(!required('evt_type','err_evt_type')) ok=false;
+    if(!required('evt_date','err_evt_date')) ok=false;
+    if(!required('evt_desc','err_evt_desc')) ok=false;
+  }
+  if(selectedType==='personne'){
+    if(!required('pers_nom','err_pers_nom'))            ok=false;
+    if(!required('pers_role','err_pers_role'))          ok=false;
+    if(!required('pers_influence','err_pers_influence'))ok=false;
+  }
+  if(selectedType==='urgence'){
+    if(!required('urg_type','err_urg_type'))      ok=false;
+    if(!required('urg_desc','err_urg_desc'))      ok=false;
+    if(!required('urg_contact','err_urg_contact'))ok=false;
+    if(!required('urg_tel','err_urg_tel'))        ok=false;
+    if(!required('urg_niveau','err_urg_niveau'))  ok=false;
+  }
+  return ok;
+}
+
+async function submitForm() {
+  if (!validate()) {
+    const f = document.querySelector('.field-error');
+    if (f) f.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
+  const btn = document.querySelector('.btn-submit');
+  btn.textContent = '⏳ Envoi en cours…';
+  btn.disabled = true;
+
+  const data = collectData();
+
+  if (ENDPOINT === "COLLER_URL_ICI") {
+    console.log('[ecoute-makoua] Mode démo :', data);
+    showConfirmation(data.id);
+    return;
+  }
+
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({action:'submit', ...data}),
+    });
+    const result = await res.json();
+    if (result.success) showConfirmation(data.id);
+    else throw new Error();
+  } catch(e) {
+    btn.textContent = '✉️ Envoyer la remontée';
+    btn.disabled = false;
+    alert('Erreur réseau. Veuillez réessayer.');
+  }
+}
+
+function showConfirmation(id) {
+  document.getElementById('main-form').style.display = 'none';
+  const conf = document.getElementById('confirmation');
+  conf.style.display = 'block';
+  document.getElementById('conf-id').textContent = 'Référence : ' + id;
+  conf.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function resetForm() {
+  document.getElementById('main-form').reset();
+  document.getElementById('main-form').style.display = 'block';
+  document.getElementById('confirmation').style.display = 'none';
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelectorAll('.dynamic-section').forEach(s=>s.classList.remove('visible'));
+  document.querySelectorAll('.err').forEach(e=>e.style.display='none');
+  document.querySelectorAll('.field-error').forEach(e=>e.classList.remove('field-error'));
+  const btn = document.querySelector('.btn-submit');
+  btn.textContent = '✉️ Envoyer la remontée';
+  btn.disabled = false;
+  selectedType = null;
+  window.scrollTo(0,0);
+}
+</script>
+</body>
+</html>

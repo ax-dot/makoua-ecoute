@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#1a7a4a">
+<title>Espace de suivi — Makoua Écoute</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 18px; -webkit-text-size-adjust: 100%; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1a1a2e; min-height: 100vh; }
+
+  /* ===== LOGIN ===== */
+  #login-screen {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px;
+    background: linear-gradient(160deg, #1a7a4a 0%, #0d4f30 100%);
+  }
+  #login-screen h1 { color: #fff; font-size: 1.4rem; text-align: center; margin-bottom: 6px; }
+  #login-screen p  { color: rgba(255,255,255,.8); font-size: 0.9rem; text-align: center; margin-bottom: 32px; }
+  .login-card {
+    background: #fff; border-radius: 16px; padding: 28px 24px;
+    width: 100%; max-width: 360px; box-shadow: 0 8px 32px rgba(0,0,0,.2);
+  }
+  .login-card label { display: block; font-weight: 700; font-size: 0.9rem; color: #444; margin-bottom: 8px; }
+  .pin-input {
+    width: 100%; padding: 16px; border: 2px solid #cdd5e0; border-radius: 10px;
+    font-size: 1.4rem; text-align: center; letter-spacing: 8px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .pin-input:focus { outline: none; border-color: #1a7a4a; }
+  .btn-login {
+    display: block; width: 100%; margin-top: 16px; padding: 16px;
+    background: #1a7a4a; color: #fff; border: none; border-radius: 10px;
+    font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  }
+  .btn-login:active { background: #145c38; }
+  #login-error {
+    display: none; margin-top: 12px; color: #c0392b;
+    font-size: 0.88rem; text-align: center; font-weight: 600;
+  }
+  #login-loading { display: none; margin-top: 12px; text-align: center; color: #888; font-size: 0.88rem; }
+
+  /* ===== DASHBOARD ===== */
+  #dashboard-screen { display: none; padding-bottom: 40px; }
+
+  .dash-header {
+    background: #1a7a4a; color: #fff; padding: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .dash-header h1 { font-size: 1.1rem; }
+  .dash-header small { font-size: 0.75rem; opacity: 0.8; display: block; }
+  .btn-logout {
+    background: rgba(255,255,255,.2); color: #fff; border: none;
+    padding: 8px 14px; border-radius: 8px; font-size: 0.82rem;
+    font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+
+  /* NAV TABS */
+  .nav-tabs {
+    display: flex; overflow-x: auto; background: #fff;
+    border-bottom: 2px solid #e0f2ea; gap: 0;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto; padding: 12px 16px; border: none; background: transparent;
+    font-size: 0.82rem; font-weight: 600; color: #888; cursor: pointer;
+    border-bottom: 3px solid transparent; white-space: nowrap;
+  }
+  .tab-btn.active { color: #1a7a4a; border-bottom-color: #1a7a4a; }
+
+  .tab-panel { display: none; padding: 12px; }
+  .tab-panel.active { display: block; }
+
+  /* CARDS KPI */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kpi-card {
+    background: #fff; border-radius: 12px; padding: 16px 12px;
+    text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.06);
+  }
+  .kpi-card .kpi-icon { font-size: 1.6rem; }
+  .kpi-card .kpi-val  { font-size: 2rem; font-weight: 700; color: #1a7a4a; margin: 4px 0; }
+  .kpi-card .kpi-label{ font-size: 0.78rem; color: #666; font-weight: 600; }
+  .kpi-card.urgent .kpi-val { color: #c0392b; }
+
+  /* SECTION TITLE */
+  .sec-title {
+    font-size: 0.88rem; font-weight: 700; color: #1a7a4a;
+    text-transform: uppercase; letter-spacing: 0.4px;
+    margin: 16px 0 8px; padding-bottom: 6px;
+    border-bottom: 2px solid #e0f2ea;
+  }
+
+  /* PRIORITÉS */
+  .prio-item {
+    display: flex; align-items: center; justify-content: space-between;
+    background: #fff; border-radius: 10px; padding: 14px;
+    margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .prio-item .prio-label { font-weight: 600; font-size: 0.95rem; }
+  .prio-item .prio-bar-wrap { flex: 1; margin: 0 12px; background: #e0f2ea; border-radius: 4px; height: 8px; }
+  .prio-item .prio-bar { background: #1a7a4a; border-radius: 4px; height: 8px; transition: width .4s; }
+  .prio-item .prio-count { font-weight: 700; color: #1a7a4a; min-width: 24px; text-align: right; }
+
+  /* REMONTÉE CARD */
+  .rem-card {
+    background: #fff; border-radius: 12px; padding: 14px;
+    margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    border-left: 4px solid #1a7a4a;
+  }
+  .rem-card.urgence { border-left-color: #c0392b; background: #fff9f9; }
+  .rem-card .rem-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .rem-card .rem-type { font-size: 0.78rem; font-weight: 700; background: #e0f2ea; color: #1a7a4a; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .rem-card .rem-type.urgence { background: #fdecea; color: #c0392b; }
+  .rem-card .rem-village { font-weight: 700; font-size: 0.95rem; }
+  .rem-card .rem-date { font-size: 0.78rem; color: #999; margin-top: 2px; }
+  .rem-card .rem-desc { font-size: 0.88rem; color: #444; margin-top: 8px; line-height: 1.4; }
+  .rem-card .rem-meta { font-size: 0.78rem; color: #777; margin-top: 6px; }
+
+  /* STATUT */
+  .statut-badge {
+    display: inline-block; font-size: 0.72rem; font-weight: 700;
+    padding: 3px 8px; border-radius: 20px; margin-top: 6px;
+  }
+  .statut-Nouveau   { background: #e8f0fe; color: #0056b3; }
+  .statut-En-cours  { background: #fff8e1; color: #e67e00; }
+  .statut-Résolu    { background: #e0f2ea; color: #1a7a4a; }
+  .statut-Archivé   { background: #f0f0f0; color: #888; }
+
+  /* STATUT SELECT */
+  .statut-select {
+    margin-top: 8px; padding: 8px; border: 1.5px solid #cdd5e0;
+    border-radius: 8px; font-size: 0.85rem; width: 100%;
+    background: #f9fbff; -webkit-appearance: none; appearance: none;
+  }
+  .note-input {
+    margin-top: 6px; width: 100%; padding: 8px; border: 1.5px solid #cdd5e0;
+    border-radius: 8px; font-size: 0.85rem; background: #f9fbff;
+    resize: vertical; min-height: 60px;
+  }
+  .btn-save-note {
+    margin-top: 6px; padding: 8px 16px; background: #1a7a4a; color: #fff;
+    border: none; border-radius: 8px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+  }
+
+  /* FILTRES */
+  .filtres { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .filtres select, .filtres input[type="date"] {
+    width: 100%; margin-bottom: 8px; padding: 10px; border: 1.5px solid #cdd5e0;
+    border-radius: 8px; font-size: 0.88rem; background: #f9fbff;
+    -webkit-appearance: none; appearance: none;
+  }
+  .filtres select:last-child, .filtres input:last-child { margin-bottom: 0; }
+
+  /* EXPORT */
+  .btn-export {
+    display: block; width: 100%; margin-top: 8px; padding: 14px;
+    background: #0056b3; color: #fff; border: none; border-radius: 10px;
+    font-size: 1rem; font-weight: 700; cursor: pointer; text-align: center;
+  }
+
+  /* LOADING */
+  .loading { text-align: center; padding: 40px; color: #888; font-size: 0.95rem; }
+
+  /* URGENCE CARD */
+  .urg-card {
+    background: #fff9f9; border: 2px solid #e74c3c; border-radius: 12px;
+    padding: 14px; margin-bottom: 10px;
+  }
+  .urg-card .urg-niveau {
+    display: inline-block; font-size: 0.8rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 20px; margin-bottom: 8px;
+    background: #c0392b; color: #fff;
+  }
+  .urg-card .urg-village { font-size: 1rem; font-weight: 700; color: #c0392b; }
+  .urg-card .urg-field { font-size: 0.88rem; color: #444; margin-top: 4px; }
+  .urg-card .urg-tel { font-size: 1rem; font-weight: 700; color: #0056b3; margin-top: 8px; }
+
+  /* PERSONNE CARD */
+  .pers-card {
+    background: #fff; border-radius: 12px; padding: 14px;
+    margin-bottom: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    border-left: 4px solid #7b1fa2;
+  }
+  .pers-card .pers-nom { font-weight: 700; font-size: 1rem; }
+  .pers-card .pers-role { font-size: 0.82rem; color: #7b1fa2; font-weight: 600; margin-top: 2px; }
+  .pers-card .pers-field { font-size: 0.85rem; color: #555; margin-top: 4px; }
+
+  .empty { text-align: center; color: #aaa; font-size: 0.88rem; padding: 24px 0; }
+
+  /* SESSION TIMER */
+  #session-bar {
+    background: #fff8e1; text-align: center; font-size: 0.78rem;
+    color: #7a4400; padding: 6px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== ÉCRAN LOGIN ===== -->
+<div id="login-screen">
+  <h1>🌿 Espace de suivi territorial</h1>
+  <p>Accès réservé — Makoua Écoute</p>
+  <div class="login-card">
+    <label for="pin-input">Code PIN</label>
+    <input type="password" id="pin-input" class="pin-input" maxlength="6"
+           inputmode="numeric" pattern="[0-9]*" placeholder="••••••"
+           onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn-login" onclick="doLogin()">Accéder</button>
+    <div id="login-error">Code incorrect. Veuillez réessayer.</div>
+    <div id="login-loading">Vérification…</div>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div id="dashboard-screen">
+  <div id="session-bar">⏱ Session active — <span id="session-timer">30:00</span> — <a href="#" onclick="doLogout()" style="color:#7a4400">Se déconnecter</a></div>
+
+  <div class="dash-header">
+    <div>
+      <h1>📊 Makoua Écoute</h1>
+      <small id="last-update">Chargement…</small>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">🔒 Quitter</button>
+  </div>
+
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('resume')">🏠 Résumé</button>
+    <button class="tab-btn" onclick="showTab('urgences')">🚨 Urgences</button>
+    <button class="tab-btn" onclick="showTab('remontees')">📋 Remontées</button>
+    <button class="tab-btn" onclick="showTab('personnes')">🤝 Personnes</button>
+    <button class="tab-btn" onclick="showTab('export')">📥 Export</button>
+  </div>
+
+  <!-- TAB : RÉSUMÉ -->
+  <div class="tab-panel active" id="tab-resume">
+    <div class="kpi-grid" id="kpi-grid">
+      <div class="loading" style="grid-column:1/-1">Chargement…</div>
+    </div>
+    <div class="sec-title">🔥 Priorités du moment</div>
+    <div id="prio-list"><div class="loading">Chargement…</div></div>
+    <div class="sec-title">🕐 Dernières remontées</div>
+    <div id="dernieres-list"><div class="loading">Chargement…</div></div>
+  </div>
+
+  <!-- TAB : URGENCES -->
+  <div class="tab-panel" id="tab-urgences">
+    <div id="urgences-list"><div class="loading">Chargement…</div></div>
+  </div>
+
+  <!-- TAB : REMONTÉES -->
+  <div class="tab-panel" id="tab-remontees">
+    <div class="filtres">
+      <select id="f-village" onchange="renderRemontees()"><option value="">Tous les villages</option></select>
+      <select id="f-type" onchange="renderRemontees()">
+        <option value="">Tous les types</option>
+        <option>besoin</option><option>evenement</option><option>personne</option><option>urgence</option>
+      </select>
+      <select id="f-statut" onchange="renderRemontees()">
+        <option value="">Tous les statuts</option>
+        <option>Nouveau</option><option>En cours</option><option>Résolu</option><option>Archivé</option>
+      </select>
+      <select id="f-urgence" onchange="renderRemontees()">
+        <option value="">Tous niveaux</option>
+        <option>Faible</option><option>Moyen</option><option>Élevé</option><option>Très élevé</option>
+      </select>
+    </div>
+    <div id="remontees-list"><div class="loading">Chargement…</div></div>
+  </div>
+
+  <!-- TAB : PERSONNES -->
+  <div class="tab-panel" id="tab-personnes">
+    <div id="personnes-list"><div class="loading">Chargement…</div></div>
+  </div>
+
+  <!-- TAB : EXPORT -->
+  <div class="tab-panel" id="tab-export">
+    <div style="background:#fff;border-radius:12px;padding:20px;margin-bottom:12px;">
+      <div class="sec-title" style="margin-top:0">📥 Télécharger les données</div>
+      <p style="font-size:0.88rem;color:#555;margin-top:12px;line-height:1.5">Exporte toutes les remontées enregistrées au format CSV, lisible dans Excel.</p>
+      <button class="btn-export" onclick="exportCSV()">📊 Télécharger Excel (CSV)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIGURATION — même URL que index.html
+   ============================================================ */
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbyPCskKRGaaYO829cxzRRsd6IPUDpvOwouQmCT5nQe51Qf7BZidXYb6yRtbS0x3fWw9/exec";
+
+/* ============================================================
+   SESSION (30 minutes)
+   ============================================================ */
+const SESSION_DURATION = 30 * 60; // secondes
+let sessionToken = null;
+let sessionInterval = null;
+let sessionRemaining = SESSION_DURATION;
+
+function startSession(token) {
+  sessionToken = token;
+  sessionRemaining = SESSION_DURATION;
+  sessionInterval = setInterval(() => {
+    sessionRemaining--;
+    const m = Math.floor(sessionRemaining / 60);
+    const s = sessionRemaining % 60;
+    document.getElementById('session-timer').textContent =
+      `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if (sessionRemaining <= 0) doLogout();
+  }, 1000);
+}
+
+function resetSessionTimer() {
+  sessionRemaining = SESSION_DURATION;
+}
+document.addEventListener('touchstart', resetSessionTimer);
+document.addEventListener('click', resetSessionTimer);
+
+/* ============================================================
+   LOGIN — vérification côté serveur
+   ============================================================ */
+async function doLogin() {
+  const pin = document.getElementById('pin-input').value.trim();
+  if (!pin) return;
+
+  document.getElementById('login-error').style.display = 'none';
+  document.getElementById('login-loading').style.display = 'block';
+  document.querySelector('.btn-login').disabled = true;
+
+  // Mode démo si endpoint non configuré
+  if (ENDPOINT === 'COLLER_URL_ICI') {
+    await new Promise(r => setTimeout(r, 800));
+    if (pin === '1234') {
+      loginSuccess('demo-token');
+    } else {
+      showLoginError();
+    }
+    return;
+  }
+
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({action: 'login', pin})
+    });
+    const data = await res.json();
+    if (data.success && data.token) {
+      loginSuccess(data.token);
+    } else {
+      showLoginError();
+    }
+  } catch(e) {
+    showLoginError('Erreur réseau. Veuillez réessayer.');
+  }
+}
+
+function loginSuccess(token) {
+  document.getElementById('login-loading').style.display = 'none';
+  document.querySelector('.btn-login').disabled = false;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard-screen').style.display = 'block';
+  startSession(token);
+  loadData();
+}
+
+function showLoginError(msg) {
+  document.getElementById('login-loading').style.display = 'none';
+  document.querySelector('.btn-login').disabled = false;
+  const err = document.getElementById('login-error');
+  err.textContent = msg || 'Code incorrect. Veuillez réessayer.';
+  err.style.display = 'block';
+  document.getElementById('pin-input').value = '';
+  document.getElementById('pin-input').focus();
+}
+
+function doLogout() {
+  clearInterval(sessionInterval);
+  sessionToken = null;
+  allData = [];
+  document.getElementById('dashboard-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('pin-input').value = '';
+}
+
+/* ============================================================
+   DONNÉES
+   ============================================================ */
+let allData = [];
+
+async function loadData() {
+  document.getElementById('last-update').textContent = 'Chargement…';
+
+  if (ENDPOINT === 'COLLER_URL_ICI') {
+    // Données démo
+    allData = [
+      {id:'EM-001',date_envoi:'2026-06-14T07:00:00Z',type:'besoin',village:'Makoua Centre',nom_relais:'Jean Mbemba',categorie:'Eau',description:'Puits à sec depuis 2 semaines.',niveau_urgence:'Élevé',statut:'Nouveau',note_interne:''},
+      {id:'EM-002',date_envoi:'2026-06-14T08:30:00Z',type:'urgence',village:'Mboma',nom_relais:'Paul Okemba',type_urgence:'Santé',description:'Enfant malade, pas de médecin.',contact:'Chef Paul',tel_contact:'06 11 22 33',niveau_urgence:'Très élevé',statut:'Nouveau',note_interne:''},
+      {id:'EM-003',date_envoi:'2026-06-13T15:00:00Z',type:'personne',village:'Ollombo',nom_relais:'Marie Lolo',nom:'Pasteur Emile',role:'Responsable religieux',influence:'Fort',telephone:'06 44 55 66',statut:'Nouveau',note_interne:''},
+      {id:'EM-004',date_envoi:'2026-06-13T10:00:00Z',type:'besoin',village:'Boundji',nom_relais:'Serge K.',categorie:'Route',description:'Route coupée après les pluies.',niveau_urgence:'Moyen',statut:'En cours',note_interne:'À vérifier avec chef de village.'},
+      {id:'EM-005',date_envoi:'2026-06-12T09:00:00Z',type:'besoin',village:'Tchikapika',nom_relais:'Alice M.',categorie:'Eau',description:'Manque d\'eau au quartier nord.',niveau_urgence:'Faible',statut:'Nouveau',note_interne:''},
+    ];
+    renderAll();
+    return;
+  }
+
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({action:'getData', token: sessionToken})
+    });
+    const data = await res.json();
+    if (data.success) {
+      allData = data.rows;
+      renderAll();
+    } else {
+      doLogout();
+    }
+  } catch(e) {
+    document.getElementById('last-update').textContent = 'Erreur de chargement';
+  }
+}
+
+/* ============================================================
+   RENDU
+   ============================================================ */
+function renderAll() {
+  document.getElementById('last-update').textContent =
+    'Mis à jour : ' + new Date().toLocaleString('fr-FR');
+  populateVillageFilter();
+  renderKPI();
+  renderPrio();
+  renderDernieres();
+  renderUrgences();
+  renderRemontees();
+  renderPersonnes();
+}
+
+function fmt(dateStr) {
+  if (!dateStr) return '—';
+  return new Date(dateStr).toLocaleDateString('fr-FR');
+}
+
+function populateVillageFilter() {
+  const villages = [...new Set(allData.map(r=>r.village).filter(Boolean))].sort();
+  const sel = document.getElementById('f-village');
+  sel.innerHTML = '<option value="">Tous les villages</option>' +
+    villages.map(v=>`<option>${v}</option>`).join('');
+}
+
+function renderKPI() {
+  const today = new Date().toDateString();
+  const auj = allData.filter(r => new Date(r.date_envoi).toDateString() === today).length;
+  const urg = allData.filter(r => r.type === 'urgence' && r.statut !== 'Archivé').length;
+  const evt = allData.filter(r => r.type === 'evenement').length;
+  const pers= allData.filter(r => r.type === 'personne').length;
+  const vill= [...new Set(allData.map(r=>r.village).filter(Boolean))].length;
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card"><div class="kpi-icon">📥</div><div class="kpi-val">${auj}</div><div class="kpi-label">Aujourd'hui</div></div>
+    <div class="kpi-card urgent"><div class="kpi-icon">🚨</div><div class="kpi-val">${urg}</div><div class="kpi-label">Urgences ouvertes</div></div>
+    <div class="kpi-card"><div class="kpi-icon">📅</div><div class="kpi-val">${evt}</div><div class="kpi-label">Événements</div></div>
+    <div class="kpi-card"><div class="kpi-icon">🤝</div><div class="kpi-val">${pers}</div><div class="kpi-label">Personnes ressources</div></div>
+    <div class="kpi-card" style="grid-column:1/-1"><div class="kpi-icon">📍</div><div class="kpi-val">${vill}</div><div class="kpi-label">Villages actifs</div></div>
+  `;
+}
+
+function renderPrio() {
+  const besoins = allData.filter(r=>r.type==='besoin');
+  const cats = ['Eau','Santé','Agriculture','Route','École'];
+  const counts = cats.map(c=>({cat:c, n: besoins.filter(r=>r.categorie===c).length}))
+    .sort((a,b)=>b.n-a.n).filter(x=>x.n>0);
+  const max = counts[0]?.n || 1;
+  if (!counts.length) { document.getElementById('prio-list').innerHTML='<div class="empty">Aucun besoin enregistré.</div>'; return; }
+  document.getElementById('prio-list').innerHTML = counts.map(({cat,n})=>`
+    <div class="prio-item">
+      <span class="prio-label">${cat}</span>
+      <div class="prio-bar-wrap"><div class="prio-bar" style="width:${Math.round(n/max*100)}%"></div></div>
+      <span class="prio-count">${n}</span>
+    </div>`).join('');
+}
+
+function renderDernieres() {
+  const last = [...allData].sort((a,b)=>new Date(b.date_envoi)-new Date(a.date_envoi)).slice(0,5);
+  if (!last.length) { document.getElementById('dernieres-list').innerHTML='<div class="empty">Aucune remontée.</div>'; return; }
+  document.getElementById('dernieres-list').innerHTML = last.map(r=>remCard(r,false)).join('');
+}
+
+function renderUrgences() {
+  const urgs = allData.filter(r=>r.type==='urgence' && r.statut!=='Archivé')
+    .sort((a,b)=>new Date(b.date_envoi)-new Date(a.date_envoi));
+  if (!urgs.length) { document.getElementById('urgences-list').innerHTML='<div class="empty">✅ Aucune urgence ouverte.</div>'; return; }
+  document.getElementById('urgences-list').innerHTML = urgs.map(r=>`
+    <div class="urg-card">
+      <span class="urg-niveau">🚨 ${r.niveau_urgence||'—'}</span>
+      <div class="urg-village">${r.village||'—'}</div>
+      <div class="urg-field">📌 ${r.type_urgence||'—'}</div>
+      <div class="urg-field">📝 ${r.description||'—'}</div>
+      <div class="urg-field">👤 ${r.contact||'—'}</div>
+      <div class="urg-tel">📞 ${r.tel_contact||'—'}</div>
+      <div class="urg-field" style="color:#999;font-size:0.78rem">📅 ${fmt(r.date_envoi)}</div>
+    </div>`).join('');
+}
+
+function renderRemontees() {
+  const fv = document.getElementById('f-village').value;
+  const ft = document.getElementById('f-type').value;
+  const fs = document.getElementById('f-statut').value;
+  const fu = document.getElementById('f-urgence').value;
+  let rows = [...allData].sort((a,b)=>new Date(b.date_envoi)-new Date(a.date_envoi));
+  if (fv) rows = rows.filter(r=>r.village===fv);
+  if (ft) rows = rows.filter(r=>r.type===ft);
+  if (fs) rows = rows.filter(r=>r.statut===fs);
+  if (fu) rows = rows.filter(r=>r.niveau_urgence===fu);
+  if (!rows.length) { document.getElementById('remontees-list').innerHTML='<div class="empty">Aucune remontée correspondante.</div>'; return; }
+  document.getElementById('remontees-list').innerHTML = rows.map(r=>remCard(r,true)).join('');
+}
+
+function remCard(r, withControls) {
+  const typeLabel = {besoin:'Besoin',evenement:'Événement',personne:'Personne ressource',urgence:'Urgence'};
+  const desc = r.description || r.commentaire || '—';
+  const cat  = r.categorie ? ` · ${r.categorie}` : r.type_evt ? ` · ${r.type_evt}` : r.role ? ` · ${r.role}` : '';
+  const statutClass = (r.statut||'Nouveau').replace(' ','-');
+  const controls = withControls ? `
+    <select class="statut-select" onchange="updateStatut('${r.id}',this.value)">
+      ${['Nouveau','En cours','Résolu','Archivé'].map(s=>`<option${r.statut===s?' selected':''}>${s}</option>`).join('')}
+    </select>
+    <textarea class="note-input" id="note-${r.id}" placeholder="Note interne…">${r.note_interne||''}</textarea>
+    <button class="btn-save-note" onclick="saveNote('${r.id}')">💾 Enregistrer la note</button>
+  ` : '';
+  return `
+    <div class="rem-card${r.type==='urgence'?' urgence':''}">
+      <div class="rem-top">
+        <div>
+          <div class="rem-village">📍 ${r.village||'—'}</div>
+          <div class="rem-date">📅 ${fmt(r.date_envoi)} · 👤 ${r.nom_relais||'—'}</div>
+        </div>
+        <span class="rem-type${r.type==='urgence'?' urgence':''}">${typeLabel[r.type]||r.type}${cat}</span>
+      </div>
+      <div class="rem-desc">${desc}</div>
+      ${r.niveau_urgence?`<div class="rem-meta">⚡ Urgence : ${r.niveau_urgence}</div>`:''}
+      <span class="statut-badge statut-${statutClass}">${r.statut||'Nouveau'}</span>
+      ${controls}
+    </div>`;
+}
+
+function renderPersonnes() {
+  const pers = allData.filter(r=>r.type==='personne')
+    .sort((a,b)=>{ const o={Fort:0,Moyen:1,Faible:2}; return (o[a.influence]||3)-(o[b.influence]||3); });
+  if (!pers.length) { document.getElementById('personnes-list').innerHTML='<div class="empty">Aucune personne ressource.</div>'; return; }
+  document.getElementById('personnes-list').innerHTML = pers.map(r=>`
+    <div class="pers-card">
+      <div class="pers-nom">👤 ${r.nom||'—'}</div>
+      <div class="pers-role">${r.role||'—'} · Influence : ${r.influence||'—'}</div>
+      <div class="pers-field">📍 ${r.village||'—'}</div>
+      <div class="pers-field">📞 ${r.telephone||'—'}</div>
+      ${r.commentaire?`<div class="pers-field" style="font-style:italic;color:#888">${r.commentaire}</div>`:''}
+    </div>`).join('');
+}
+
+/* ============================================================
+   STATUT & NOTE
+   ============================================================ */
+function updateStatut(id, statut) {
+  const row = allData.find(r=>r.id===id);
+  if (row) { row.statut = statut; saveToServer(id, {statut}); }
+}
+function saveNote(id) {
+  const note = document.getElementById('note-'+id).value;
+  const row = allData.find(r=>r.id===id);
+  if (row) { row.note_interne = note; saveToServer(id, {note_interne: note}); }
+}
+async function saveToServer(id, fields) {
+  if (ENDPOINT === 'COLLER_URL_ICI') return;
+  await fetch(ENDPOINT, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({action:'updateRow', token: sessionToken, id, ...fields})
+  });
+}
+
+/* ============================================================
+   EXPORT CSV
+   ============================================================ */
+function exportCSV() {
+  const cols = ['id','date_envoi','type','village','quartier','nom_relais','tel_relais',
+    'categorie','description','niveau_urgence','type_evt','date_evt','lieu',
+    'nom','telephone','role','influence','commentaire','type_urgence','contact','tel_contact','statut','note_interne'];
+  const header = cols.join(';');
+  const rows = allData.map(r=>cols.map(c=>`"${(r[c]||'').toString().replace(/"/g,'""')}"`).join(';'));
+  const csv = '\uFEFF' + [header,...rows].join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `ecoute-makoua-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>
